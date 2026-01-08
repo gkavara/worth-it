@@ -1,141 +1,558 @@
+/* ================================
+   Global Layout
+================================ */
+
 .page {
-  --background: #fafafa;
-  --foreground: #fff;
-
-  --text-primary: #000;
-  --text-secondary: #666;
-
-  --button-primary-hover: #383838;
-  --button-secondary-hover: #f2f2f2;
-  --button-secondary-border: #ebebeb;
-
-  display: flex;
   min-height: 100vh;
+  width: 100%;
+  background: #000814;
+  color: white;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  font-family: var(--font-geist-sans);
-  background-color: var(--background);
+  padding: 40px 20px;
+  position: relative;
+  overflow-x: hidden;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text",
+    "Segoe UI", sans-serif;
 }
 
+/* Glows */
+.backgroundGlowLeft {
+  position: absolute;
+  top: -80px;
+  left: -60px;
+  width: 580px;
+  height: 580px;
+  background: radial-gradient(circle, rgba(0, 180, 255, 0.18), transparent 70%);
+  filter: blur(120px);
+  z-index: 1;
+}
+
+.backgroundGlowRight {
+  position: absolute;
+  bottom: -100px;
+  right: -80px;
+  width: 640px;
+  height: 640px;
+  background: radial-gradient(circle, rgba(3, 255, 162, 0.16), transparent 70%);
+  filter: blur(140px);
+  z-index: 1;
+}
+
+/* Main container */
 .main {
-  display: flex;
-  min-height: 100vh;
   width: 100%;
-  max-width: 800px;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: space-between;
-  background-color: var(--foreground);
-  padding: 120px 60px;
+  max-width: 1200px;
+  position: relative;
+  z-index: 5;
 }
 
-.intro {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  text-align: left;
-  gap: 24px;
+/* ================================
+   Header Branding
+================================ */
+
+.headerBar {
+  text-align: center;
+  margin-bottom: 32px;
 }
 
-.intro h1 {
-  max-width: 320px;
-  font-size: 40px;
-  font-weight: 600;
-  line-height: 48px;
-  letter-spacing: -2.4px;
-  text-wrap: balance;
-  color: var(--text-primary);
-}
-
-.intro p {
-  max-width: 440px;
-  font-size: 18px;
-  line-height: 32px;
-  text-wrap: balance;
-  color: var(--text-secondary);
-}
-
-.intro a {
-  font-weight: 500;
-  color: var(--text-primary);
-}
-
-.ctas {
-  display: flex;
-  flex-direction: row;
-  width: 100%;
-  max-width: 440px;
-  gap: 16px;
-  font-size: 14px;
-}
-
-.ctas a {
-  display: flex;
-  justify-content: center;
+.brandBadge {
+  display: inline-flex;
   align-items: center;
-  height: 40px;
-  padding: 0 16px;
-  border-radius: 128px;
-  border: 1px solid transparent;
-  transition: 0.2s;
-  cursor: pointer;
-  width: fit-content;
-  font-weight: 500;
+  gap: 10px;
 }
 
-a.primary {
-  background: var(--text-primary);
-  color: var(--background);
+.brandDot {
+  width: 12px;
+  height: 12px;
+  background: #2ae98c;
+  border-radius: 50%;
+  box-shadow: 0 0 12px #2ae98c;
+}
+
+.brandName {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  color: #ffffff;
+}
+
+.brandSubtitle {
+  font-size: 14px;
+  opacity: 0.7;
+  margin-top: 4px;
+}
+
+/* ================================
+   Layout Grid
+================================ */
+
+.layout {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  gap: 32px;
+  align-items: flex-start;
+}
+
+/* ================================
+   Card UI - Form
+================================ */
+
+.card {
+  background: rgba(15, 20, 35, 0.82);
+  padding: 28px;
+  border-radius: 16px;
+  box-shadow: 0 0 20px rgba(0, 255, 180, 0.05);
+  backdrop-filter: blur(12px);
+}
+
+.cardHeader {
+  margin-bottom: 22px;
+}
+
+.cardTitle {
+  font-size: 24px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.cardSubtitle {
+  font-size: 14px;
+  opacity: 0.75;
+  line-height: 1.45;
+}
+
+/* ================================
+   Form Fields
+================================ */
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.fieldGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.fieldLabel {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.fieldLabelRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.fieldLabelBadge {
+  background: rgba(255, 255, 255, 0.12);
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+}
+
+.input,
+.select {
+  width: 100%;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  padding: 10px 14px;
+  border-radius: 9px;
+  font-size: 14px;
+  color: #fff;
+  outline: none;
+  transition: border 0.2s, background 0.2s;
+  min-height: 44px;
+}
+
+.input:focus,
+.select:focus {
+  border-color: #2ae98c;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.helperText {
+  font-size: 12px;
+  opacity: 0.65;
+  line-height: 1.35;
+  margin-top: -1px;
+}
+
+/* Checkbox styles */
+
+.checkboxRow {
+  display: flex;
+  align-items: center;
   gap: 8px;
+  margin-top: 2px;
 }
 
-a.secondary {
-  border-color: var(--button-secondary-border);
+.checkboxLabel {
+  font-size: 13px;
+  opacity: 0.8;
 }
 
-/* Enable hover only on non-touch devices */
-@media (hover: hover) and (pointer: fine) {
-  a.primary:hover {
-    background: var(--button-primary-hover);
-    border-color: transparent;
+.altInputRow {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.altInputHint {
+  font-size: 12px;
+  opacity: 0.65;
+}
+
+/* Button */
+
+.buttonPrimary {
+  width: 100%;
+  background: linear-gradient(90deg, #20e48a, #14c26c);
+  padding: 12px 20px;
+  color: black;
+  font-weight: 700;
+  border-radius: 9px;
+  border: none;
+  cursor: pointer;
+  font-size: 15px;
+  transition: opacity 0.2s, transform 0.15s;
+  margin-top: 4px;
+}
+
+.buttonPrimary:hover {
+  opacity: 0.9;
+  transform: translateY(-1px);
+}
+
+.buttonPrimary:active {
+  transform: translateY(0);
+}
+
+.tipText {
+  text-align: center;
+  margin-top: 4px;
+  font-size: 12px;
+  opacity: 0.55;
+}
+
+/* ================================
+   Result Card
+================================ */
+
+.resultCard {
+  background: rgba(12, 18, 28, 0.86);
+  padding: 28px;
+  border-radius: 16px;
+  box-shadow: 0 0 25px rgba(0, 120, 255, 0.08);
+  backdrop-filter: blur(12px);
+}
+
+/* Empty state */
+
+.resultEmpty {
+  text-align: left;
+}
+
+.resultEmptyTitle {
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.resultEmptyText {
+  font-size: 14px;
+  opacity: 0.78;
+  margin-bottom: 10px;
+}
+
+.resultEmptyList {
+  padding-left: 18px;
+  margin-bottom: 10px;
+  font-size: 14px;
+  opacity: 0.8;
+}
+
+.resultEmptyFootnote {
+  font-size: 12px;
+  opacity: 0.55;
+  margin-top: 8px;
+}
+
+/* ================================
+   Result Details
+================================ */
+
+.resultContent {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.resultHeaderRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.verdictPill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-block;
+}
+
+.verdictPill_green {
+  background: rgba(34, 197, 94, 0.18);
+  color: #22c55e;
+}
+
+.verdictPill_yellow {
+  background: rgba(234, 179, 8, 0.18);
+  color: #eab308;
+}
+
+.verdictPill_red {
+  background: rgba(239, 68, 68, 0.2);
+  color: #ef4444;
+}
+
+.scoreLabel {
+  font-size: 13px;
+  opacity: 0.7;
+}
+
+.scoreRow {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.scoreNumber {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.scoreMain {
+  font-size: 42px;
+  font-weight: 700;
+}
+
+.scoreOutOf {
+  opacity: 0.6;
+  font-size: 18px;
+}
+
+.scoreBarWrapper {
+  flex: 1;
+}
+
+.scoreBarTrack {
+  width: 100%;
+  height: 9px;
+  background: rgba(255, 255, 255, 0.13);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.scoreBarFill {
+  height: 100%;
+  width: 0%;
+  transition: width 0.5s ease-out;
+}
+
+/* Verdict tone */
+
+.verdictTone {
+  font-size: 14px;
+  opacity: 0.87;
+}
+
+/* Metrics */
+
+.metricsGrid {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.metricBox {
+  flex: 1 1 0;
+  min-width: 160px;
+  background: rgba(255, 255, 255, 0.06);
+  padding: 12px;
+  border-radius: 10px;
+}
+
+.metricLabel {
+  font-size: 13px;
+  opacity: 0.72;
+  margin-bottom: 4px;
+}
+
+.metricValue {
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 3px;
+}
+
+.metricSub {
+  font-size: 12px;
+  opacity: 0.65;
+}
+
+/* Note box */
+
+.noteBox {
+  background: rgba(255, 255, 255, 0.06);
+  padding: 12px;
+  border-radius: 10px;
+}
+
+.noteLabel {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.noteText {
+  font-size: 14px;
+  opacity: 0.78;
+  line-height: 1.4;
+}
+
+/* Change box */
+
+.changeBox {
+  background: rgba(255, 255, 255, 0.06);
+  padding: 12px;
+  border-radius: 10px;
+}
+
+.changeLabel {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.changeText {
+  font-size: 14px;
+  opacity: 0.78;
+  line-height: 1.4;
+}
+
+/* Footer note */
+
+.footerNote {
+  font-size: 12px;
+  opacity: 0.5;
+  text-align: left;
+  margin-top: 6px;
+}
+
+/* ======================================
+   MOBILE & TABLET RESPONSIVE
+====================================== */
+
+/* Tablets & small laptops */
+@media (max-width: 1024px) {
+  .layout {
+    grid-template-columns: 1fr;
+    gap: 24px;
   }
 
-  a.secondary:hover {
-    background: var(--button-secondary-hover);
-    border-color: transparent;
+  .card,
+  .resultCard {
+    padding: 24px;
+  }
+
+  .headerBar {
+    margin-bottom: 24px;
   }
 }
 
-@media (max-width: 600px) {
-  .main {
-    padding: 48px 24px;
-  }
-
-  .intro {
-    gap: 16px;
-  }
-
-  .intro h1 {
-    font-size: 32px;
-    line-height: 40px;
-    letter-spacing: -1.92px;
-  }
-}
-
-@media (prefers-color-scheme: dark) {
-  .logo {
-    filter: invert();
-  }
-
+/* Large phones */
+@media (max-width: 768px) {
   .page {
-    --background: #000;
-    --foreground: #000;
+    padding: 24px 14px;
+  }
 
-    --text-primary: #ededed;
-    --text-secondary: #999;
+  .brandName {
+    font-size: 22px;
+  }
 
-    --button-primary-hover: #ccc;
-    --button-secondary-hover: #1a1a1a;
-    --button-secondary-border: #1a1a1a;
+  .layout {
+    gap: 20px;
+  }
+
+  .cardHeader {
+    margin-bottom: 18px;
+  }
+
+  .cardTitle {
+    font-size: 21px;
+  }
+
+  .form {
+    gap: 18px;
+  }
+
+  .buttonPrimary {
+    font-size: 14px;
+    padding: 11px;
+  }
+
+  .resultCard {
+    padding: 22px;
+  }
+
+  .scoreMain {
+    font-size: 36px;
+  }
+
+  .metricBox {
+    padding: 10px;
+  }
+
+  .metricsGrid {
+    flex-direction: column;
+  }
+}
+
+/* Small phones */
+@media (max-width: 480px) {
+  .card,
+  .resultCard {
+    padding: 18px;
+  }
+
+  .fieldLabel {
+    font-size: 13px;
+  }
+
+  .input,
+  .select {
+    padding: 9px 12px;
+    font-size: 13px;
+  }
+
+  .buttonPrimary {
+    padding: 10px;
+    font-size: 13px;
+  }
+
+  .scoreMain {
+    font-size: 32px;
+  }
+
+  .metricValue {
+    font-size: 18px;
   }
 }
