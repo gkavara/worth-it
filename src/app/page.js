@@ -1,516 +1,711 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import styles from "./page.module.css";
 
-const subscriptionTypes = [
-  {
-    value: "streaming",
-    label: "Streaming βίντεο (Netflix, Disney+)",
-    hint: "Για Netflix/Disney+ μέτρα περίπου πόσες ώρες τον μήνα βλέπεις περιεχόμενο.",
-  },
-  {
-    value: "music",
-    label: "Μουσική / Podcasts (Spotify κ.λπ.)",
-    hint: "Για υπηρεσίες μουσικής μέτρα πόσες ώρες/μέρες τον μήνα τις χρησιμοποιείς.",
-  },
-  {
-    value: "software",
-    label: "Λογισμικό / Εργαλείο (π.χ. AI, Office)",
-    hint: "Μέτρα πόσες φορές τον μήνα βασίζεσαι σε αυτό για δουλειά ή προσωπική χρήση.",
-  },
-  {
-    value: "other",
-    label: "Άλλο είδος συνδρομής",
-    hint: "Μέτρα με όποιον τρόπο βγάζει νόημα για σένα (ώρες, παραγγελίες, επισκέψεις κ.λπ.).",
-  },
-];
+// ---------- Text dictionary (GR / EN) ----------
+const STRINGS = {
+  gr: {
+    brand: "SubSense",
+    tagline: "Έξυπνες αποφάσεις για τις συνδρομές σου.",
+    languageLabel: "Γλώσσα",
+    themeLabel: "Θέμα",
+    dark: "Σκούρο",
+    light: "Φωτεινό",
 
-const incomeBrackets = [
-  { value: "up_to_800", label: "Έως 800 €", min: 0, max: 800 },
-  { value: "800_1000", label: "800 – 1.000 €", min: 800, max: 1000 },
-  { value: "1000_1300", label: "1.000 – 1.300 €", min: 1000, max: 1300 },
-  { value: "1300_1600", label: "1.300 – 1.600 €", min: 1300, max: 1600 },
-  { value: "1600_2200", label: "1.600 – 2.200 €", min: 1600, max: 2200 },
-  { value: "2200_plus", label: "Πάνω από 2.200 €", min: 2200, max: 6000 },
+    formTitle: "Αξίζει αυτή η συνδρομή;",
+    introText:
+      "Μικρός οδηγός για να δεις αν μια μηνιαία συνδρομή βγάζει νόημα για σένα, με βάση το κόστος, τη χρήση και το εισόδημά σου. Όλα γίνονται τοπικά στον browser σου — δεν αποθηκεύονται πουθενά τα στοιχεία σου.",
+
+    helperTitle: "Ξεκίνα με έναν γρήγορο έλεγχο",
+    helperBullet1: "Πόσο κοστίζει κάθε μήνα η συνδρομή.",
+    helperBullet2: "Πόσες φορές τον μήνα τη χρησιμοποιείς περίπου.",
+    helperBullet3: "Πόσο περίπου είναι το καθαρό μηνιαίο εισόδημά σου.",
+    helperPrivacy: "Δεν κρατάμε κανένα από αυτά τα στοιχεία. Τα βλέπεις μόνο εσύ.",
+
+    subTypeLabel: "Τύπος συνδρομής",
+    subTypes: [
+      "Streaming βίντεο (Netflix, Disney+)",
+      "Μουσική (Spotify, Apple Music)",
+      "Γυμναστήριο / Fitness",
+      "Software / Εργαλεία (π.χ. Adobe, AI)",
+      "Συνδρομή κινητού / Internet",
+      "Άλλο",
+    ],
+
+    monthlyCostLabel: "Μηνιαίο κόστος (€)",
+    monthlyCostPlaceholder: "Βάλε το τελικό ποσό που πληρώνεις κάθε μήνα για τη συνδρομή.",
+    usesPerMonthLabel: "Ώρες / χρήσεις τον μήνα",
+    usesPerMonthHint: "Για Netflix/Disney+ μέτρα περίπου πόσες ώρες τον μήνα βλέπεις περιεχόμενο. Για άλλες συνδρομές, βάλε πόσες φορές τον μήνα τη χρησιμοποιείς.",
+
+    incomeLabel: "Μηνιαίο καθαρό εισόδημα",
+    incomeHint:
+      "Χρησιμοποιείται μόνο για να δούμε τι ποσοστό του εισοδήματός σου «τρώει» η συνδρομή.",
+    incomeOptions: [
+      "Έως 800 €",
+      "800 – 1.000 €",
+      "1.000 – 1.300 €",
+      "1.300 – 1.600 €",
+      "1.600 – 2.000 €",
+      "2.000 – 2.500 €",
+      "2.500 – 3.000 €",
+      "Πάνω από 3.000 €",
+    ],
+
+    altToggleLabel: "Υπάρχει εναλλακτική πληρωμή ανά χρήση;",
+    altToggleHelp:
+      "Για Netflix / Spotify συνήθως δεν υπάρχει πληρωμή ανά χρήση. Για ενοικίαση ταινίας, μεμονωμένα courses κ.λπ. μπορείς να βάλεις μια εκτίμηση ανά χρήση.",
+
+    altCostLabel: "Εκτίμηση κόστους ανά χρήση (€)",
+    altCostPlaceholder: "Πόσο περίπου θα πλήρωνες κάθε φορά αν δεν είχες συνδρομή;",
+
+    calculateBtn: "Υπολογισμός",
+    calculateDisabled: "Συμπλήρωσε πρώτα τα βασικά πεδία.",
+    decimalsTip: "Τip: μπορείς να γράψεις και «,» ή «.» στα δεκαδικά.",
+
+    scoreLabel: "Βαθμός «λογικότητας»",
+    scoreNone: "Δεν έχει γίνει ακόμα υπολογισμός.",
+    costPerUseLabel: "Κόστος ανά χρήση",
+    incomePercentLabel: "Κόστος ως % εισοδήματος",
+    noteLabel: "Σημείωση",
+    changeLabel: "Τι θα άλλαζε αυτό;",
+
+    // score messages (title)
+    scoreTitleGreen: "Λογική επιλογή",
+    scoreTitleYellow: "Οριακά λογικό",
+    scoreTitleRed: "Υψηλή πιθανότητα υπερπληρωμής",
+
+    shareButton: "Κοινοποίηση",
+    shareCopied: "Το αποτέλεσμα αντιγράφηκε στο clipboard.",
+    shareError: "Κάτι δεν πήγε καλά με την κοινοποίηση.",
+  },
+
+  en: {
+    brand: "SubSense",
+    tagline: "Smart decisions about your subscriptions.",
+    languageLabel: "Language",
+    themeLabel: "Theme",
+    dark: "Dark",
+    light: "Light",
+
+    formTitle: "Is this subscription worth it?",
+    introText:
+      "A small helper to see if a monthly subscription makes sense for you, based on its cost, how much you use it, and your income. Everything runs locally in your browser — nothing is stored anywhere.",
+
+    helperTitle: "Start with a quick check",
+    helperBullet1: "How much the subscription costs per month.",
+    helperBullet2: "Roughly how many times per month you use it.",
+    helperBullet3: "Your approximate net monthly income.",
+    helperPrivacy: "We don’t store any of this information. Only you can see it.",
+
+    subTypeLabel: "Subscription type",
+    subTypes: [
+      "Video streaming (Netflix, Disney+)",
+      "Music (Spotify, Apple Music)",
+      "Gym / Fitness",
+      "Software / Tools (e.g. Adobe, AI)",
+      "Mobile plan / Internet",
+      "Other",
+    ],
+
+    monthlyCostLabel: "Monthly cost (€)",
+    monthlyCostPlaceholder: "Enter the final amount you pay each month for this subscription.",
+    usesPerMonthLabel: "Hours / uses per month",
+    usesPerMonthHint:
+      "For Netflix/Disney+ estimate roughly how many hours of content you watch per month. For other services, enter how many times per month you use it.",
+
+    incomeLabel: "Net monthly income",
+    incomeHint: "Used only to see what percentage of your income this subscription takes.",
+    incomeOptions: [
+      "Up to €800",
+      "€800 – €1,000",
+      "€1,000 – €1,300",
+      "€1,300 – €1,600",
+      "€1,600 – €2,000",
+      "€2,000 – €2,500",
+      "€2,500 – €3,000",
+      "Over €3,000",
+    ],
+
+    altToggleLabel: "Is there a pay-per-use alternative?",
+    altToggleHelp:
+      "For Netflix / Spotify there usually isn’t a pay-per-use option. For movie rentals, single courses etc., you can enter an approximate cost per use.",
+
+    altCostLabel: "Estimated cost per use (€)",
+    altCostPlaceholder:
+      "How much would you roughly pay each time if you didn’t have the subscription?",
+
+    calculateBtn: "Calculate",
+    calculateDisabled: "Fill in the main fields first.",
+    decimalsTip: "Tip: you can use either “,” or “.” for decimals.",
+
+    scoreLabel: "Reasonableness score",
+    scoreNone: "No calculation yet.",
+    costPerUseLabel: "Cost per use",
+    incomePercentLabel: "Cost as % of income",
+    noteLabel: "Note",
+    changeLabel: "What would change?",
+
+    scoreTitleGreen: "Reasonable choice",
+    scoreTitleYellow: "Borderline reasonable",
+    scoreTitleRed: "High chance of overspending",
+
+    shareButton: "Share",
+    shareCopied: "Result copied to clipboard.",
+    shareError: "Something went wrong while sharing.",
+  },
+};
+
+// Income midpoints for rough % calculation
+const incomeMidpoints = [
+  600, // Έως 800 €
+  900, // 800 – 1.000 €
+  1150, // 1.000 – 1.300 €
+  1450, // 1.300 – 1.600 €
+  1800, // 1.600 – 2.000 €
+  2250, // 2.000 – 2.500 €
+  2750, // 2.500 – 3.000 €
+  3500, // Πάνω από 3.000 €
 ];
 
 function parseNumber(value) {
   if (!value) return 0;
-  const normalized = String(value).replace(",", ".").replace("€", "").trim();
-  const n = Number(normalized);
-  return Number.isFinite(n) ? n : 0;
+  const normalized = String(value).replace(",", ".").replace(/[^\d.]/g, "");
+  const num = parseFloat(normalized);
+  return Number.isNaN(num) ? 0 : num;
 }
 
-function formatEuro(value) {
-  if (!Number.isFinite(value)) return "-";
-  return `${value.toFixed(2).replace(".", ",")} €`;
-}
+export default function Home() {
+  const [lang, setLang] = useState("gr"); // 'gr' | 'en'
+  const [theme, setTheme] = useState("dark"); // 'dark' | 'light'
 
-function formatPercent(value) {
-  if (!Number.isFinite(value)) return "-";
-  return `${value.toFixed(1).replace(".", ",")}%`;
-}
-
-function getIncomeRange(bracketValue) {
-  const found = incomeBrackets.find((b) => b.value === bracketValue);
-  if (!found) return { min: 0, max: 0 };
-  return found;
-}
-
-// ---------------------
-// Αλγόριθμος "λογικότητας"
-// ---------------------
-function calculateScore({
-  monthlyCost,
-  usesPerMonth,
-  hasAlternative,
-  alternativeCostPerUse,
-  incomeBracket,
-}) {
-  const cost = parseNumber(monthlyCost);
-  const uses = Math.max(0, parseNumber(usesPerMonth));
-  const altCost = hasAlternative ? parseNumber(alternativeCostPerUse) : 0;
-
-  const { min: incomeMin, max: incomeMax } = getIncomeRange(incomeBracket);
-  const avgIncome =
-    incomeMin === 0 && incomeMax === 0 ? 0 : (incomeMin + incomeMax) / 2;
-
-  const costPerUse = uses > 0 ? cost / uses : cost;
-  const incomePercent = avgIncome > 0 ? (cost / avgIncome) * 100 : 0;
-
-  // Βασικός score ξεκινά από 100 και αφαιρούμε "ποινές"
-  let score = 100;
-
-  // Πιο αυστηρή ποινή ανάλογα με τις χρήσεις τον μήνα
-  let usagePenalty = 0;
-
-  if (uses <= 1) {
-    // Σχεδόν καθόλου χρήση (1 φορά ή λιγότερο)
-    usagePenalty = 40;
-  } else if (uses <= 3) {
-    // Πολύ λίγες φορές τον μήνα
-    usagePenalty = 30;
-  } else if (uses <= 5) {
-    // Λίγες φορές – συνήθως δεν νιώθεις ότι «παίρνεις τα λεφτά σου»
-    usagePenalty = 22;
-  } else if (uses <= 8) {
-    // Μέτρια χρήση
-    usagePenalty = 14;
-  } else if (uses <= 12) {
-    // Οκ χρήση, αλλά όχι φουλ
-    usagePenalty = 6;
-  } else if (uses <= 20) {
-    // Καλή συχνότητα, καμία ποινή
-    usagePenalty = 0;
-  } else {
-    // Πάρα πολλή χρήση → μικρό μπόνους
-    usagePenalty = -4;
-  }
-
-  score -= usagePenalty;
-
-  // Ποινή ανάλογα με το ποσοστό εισοδήματος
-  let incomePenalty = 0;
-  if (incomePercent >= 5) {
-    incomePenalty = 35;
-  } else if (incomePercent >= 3) {
-    incomePenalty = 25;
-  } else if (incomePercent >= 2) {
-    incomePenalty = 18;
-  } else if (incomePercent >= 1) {
-    incomePenalty = 10;
-  } else if (incomePercent >= 0.5) {
-    incomePenalty = 4;
-  }
-
-  score -= incomePenalty;
-
-  // Αν υπάρχει εναλλακτική πληρωμή ανά χρήση
-  let altPenalty = 0;
-  let altNote = "";
-
-  if (hasAlternative && altCost > 0 && uses > 0) {
-    const altTotal = altCost * uses;
-
-    if (altTotal + 1 < cost) {
-      // Πληρώνεις αρκετά παραπάνω σε σχέση με pay-per-use
-      const diff = cost - altTotal;
-      if (diff >= cost * 0.6) {
-        altPenalty = 25;
-      } else if (diff >= cost * 0.4) {
-        altPenalty = 18;
-      } else if (diff >= cost * 0.2) {
-        altPenalty = 10;
-      } else {
-        altPenalty = 5;
-      }
-
-      altNote =
-        "Με βάση την εναλλακτική πληρωμή ανά χρήση, η συνδρομή φαίνεται ακριβότερη από όσο θα πλήρωνες pay-per-use.";
-    } else if (altTotal > cost + 1) {
-      // Η συνδρομή είναι καλύτερη από το pay-per-use
-      altPenalty = -6;
-      altNote =
-        "Σε αυτήν τη χρήση, η συνδρομή βγαίνει οικονομικότερη ή πιο άνετη επιλογή από το pay-per-use.";
-    } else {
-      altNote =
-        "Η διαφορά με το pay-per-use δεν είναι μεγάλη· μένει περισσότερο θέμα ευκολίας και σιγουριάς.";
-    }
-  } else {
-    altNote =
-      "Χωρίς σύγκριση ανά χρήση: υπηρεσίες όπως Netflix ή Spotify συνήθως δεν έχουν πραγματικό pay-per-use. Μικρή αλλαγή στη χρήση ή στο κόστος δεν αλλάζει δραματικά το αποτέλεσμα.";
-  }
-
-  score -= altPenalty;
-
-  // Περιορισμός 0–100
-  const finalScore = Math.max(0, Math.min(100, Math.round(score)));
-
-  // Κατηγορίες για χρώματα / labels
-  let verdictLabel = "";
-  let verdictTone = "";
-  let severity = "";
-  let barColor = "";
-
-  if (finalScore >= 85) {
-    verdictLabel = "Λογική επιλογή";
-    verdictTone =
-      "Με βάση τα δεδομένα που έδωσες, αυτή η συνδρομή φαίνεται λογική σε σχέση με τη χρήση και το εισόδημά σου.";
-    severity = "green";
-    barColor = "#22c55e";
-  } else if (finalScore >= 60) {
-    verdictLabel = "Οριακή επιλογή";
-    verdictTone =
-      "Η συνδρομή κινείται σε σχετικά λογικά επίπεδα, αλλά μικρή μείωση του κόστους ή λίγη παραπάνω χρήση θα έκαναν την εικόνα πιο άνετη.";
-    severity = "yellow";
-    barColor = "#eab308";
-  } else {
-    verdictLabel = "Μεγάλη πιθανότητα υπερπληρωμής";
-    verdictTone =
-      "Καλά που το έλεγξες. Με τη χρήση που δήλωσες, φαίνεται πως η συνδρομή δεν σου επιστρέφει αντίστοιχη αξία.";
-    severity = "red";
-    barColor = "#ef4444";
-  }
-
-  let changeText =
-    "Μόνο σημαντική αύξηση της χρήσης ή μείωση του κόστους θα αλλάξει αισθητά το αποτέλεσμα. Μπορείς πάντα να επανέλθεις στον έλεγχο αν αλλάξει η καθημερινότητά σου.";
-
-  if (severity === "green") {
-    changeText =
-      "Μόνο σημαντική πτώση της χρήσης ή αύξηση του κόστους θα έκανε αυτή τη συνδρομή να φαίνεται «βαριά».";
-  } else if (severity === "yellow") {
-    changeText =
-      "Λίγη παραπάνω χρήση, ένα φθηνότερο πακέτο ή μια καλύτερη προσφορά θα έκαναν τη συνδρομή να φαίνεται πιο άνετη επιλογή.";
-  }
-
-  return {
-    score: finalScore,
-    verdictLabel,
-    verdictTone,
-    costPerUse,
-    incomePercent,
-    altNote,
-    changeText,
-    severity,
-    barColor,
-  };
-}
-
-export default function HomePage() {
-  const [subscriptionType, setSubscriptionType] = useState("streaming");
+  const [subscriptionType, setSubscriptionType] = useState(
+    STRINGS.gr.subTypes[0]
+  );
   const [monthlyCost, setMonthlyCost] = useState("10");
   const [usesPerMonth, setUsesPerMonth] = useState("10");
-  const [incomeBracket, setIncomeBracket] = useState("1000_1300");
-  const [hasAlternative, setHasAlternative] = useState(false);
-  const [alternativeCostPerUse, setAlternativeCostPerUse] = useState("");
-  const [result, setResult] = useState(null);
+  const [incomeIndex, setIncomeIndex] = useState(2); // 1.000 – 1.300 €
+  const [hasAltCost, setHasAltCost] = useState(false);
+  const [altCostPerUse, setAltCostPerUse] = useState("");
 
-  const currentType = subscriptionTypes.find(
-    (t) => t.value === subscriptionType
-  );
+  const [hasCalculated, setHasCalculated] = useState(false);
+  const [score, setScore] = useState(0);
+  const [shareStatus, setShareStatus] = useState("");
 
-  function handleSubmit(e) {
-    e.preventDefault();
-    const calc = calculateScore({
-      monthlyCost,
-      usesPerMonth,
-      hasAlternative,
-      alternativeCostPerUse,
-      incomeBracket,
-    });
-    setResult(calc);
-  }
+  const t = STRINGS[lang];
+
+  // ---------- Calculation ----------
+  const result = useMemo(() => {
+    const mCost = parseNumber(monthlyCost);
+    const uses = Math.max(parseNumber(usesPerMonth), 0);
+    const income = incomeMidpoints[incomeIndex] || incomeMidpoints[2];
+
+    if (!mCost || !income || !uses) {
+      return {
+        valid: false,
+        costPerUse: 0,
+        altTotal: 0,
+        diff: 0,
+        incomePercent: 0,
+      };
+    }
+
+    const costPerUse = uses > 0 ? mCost / uses : mCost;
+    const incomePercent = (mCost / income) * 100;
+
+    let altTotal = 0;
+    let diff = 0;
+    if (hasAltCost && altCostPerUse) {
+      const altCost = parseNumber(altCostPerUse);
+      altTotal = altCost * uses;
+      diff = mCost - altTotal;
+    }
+
+    return {
+      valid: true,
+      costPerUse,
+      altTotal,
+      diff,
+      incomePercent,
+    };
+  }, [monthlyCost, usesPerMonth, incomeIndex, hasAltCost, altCostPerUse]);
+
+  const messages = useMemo(() => {
+    if (!result.valid) {
+      return {
+        title: t.scoreNone,
+        summary: "",
+        note: "",
+        change: "",
+      };
+    }
+
+    const { costPerUse, incomePercent } = result;
+
+    // --------- Scoring (λίγο πιο αυστηρό) ----------
+    // βασική λογική:
+    // - όσο χαμηλότερο % εισοδήματος, τόσο καλύτερα
+    // - όσο περισσότερες χρήσεις, τόσο καλύτερα
+    // - λίγες χρήσεις + υψηλό % εισοδήματος = κόκκινο
+    const mCost = parseNumber(monthlyCost);
+    const uses = Math.max(parseNumber(usesPerMonth), 0);
+
+    let s = 100;
+
+    // Πέναλτι ανάλογα με το % εισοδήματος
+    if (incomePercent > 5) s -= 40;
+    else if (incomePercent > 3) s -= 25;
+    else if (incomePercent > 2) s -= 15;
+    else if (incomePercent > 1) s -= 5;
+
+    // Πέναλτι αν έχεις πολύ λίγες χρήσεις
+    if (uses <= 2) s -= 35;
+    else if (uses <= 5) s -= 20;
+    else if (uses <= 8) s -= 10;
+
+    // Μικρό bonus για πολύ συχνή χρήση
+    if (uses >= 20) s += 5;
+
+    // Πέναλτι για ακριβές συνδρομές
+    if (mCost >= 30) s -= 10;
+    else if (mCost >= 20) s -= 5;
+
+    s = Math.max(5, Math.min(100, s));
+
+    let title;
+    if (s >= 80) {
+      title = t.scoreTitleGreen;
+    } else if (s >= 55) {
+      title = t.scoreTitleYellow;
+    } else {
+      title = t.scoreTitleRed;
+    }
+
+    setScore(s);
+
+    // Summary / note / change texts για GR & EN
+    let summary, note, change;
+
+    if (lang === "gr") {
+      if (s >= 80) {
+        summary =
+          "Με βάση τα δεδομένα που έδωσες, αυτή η συνδρομή φαίνεται αρκετά λογική σε σχέση με τη χρήση και το εισόδημά σου.";
+        note =
+          "Χωρίς σύγκριση ανά χρήση: υπηρεσίες όπως Netflix ή Spotify συνήθως δεν έχουν πραγματική pay-per-use επιλογή. Μικρή αλλαγή στη χρήση ή στο κόστος δεν αλλάζει δραματικά το αποτέλεσμα.";
+        change =
+          "Αν ανέβει σημαντικά το κόστος ή πέσει πολύ η χρήση, ίσως αξίζει να την ξαναδείς. Προς το παρόν, όμως, φαίνεται να στέκεται καλά.";
+      } else if (s >= 55) {
+        summary =
+          "Είσαι κάπου στη μέση. Δεν είναι κακή επιλογή, αλλά με λίγο χαμηλότερο κόστος ή περισσότερη χρήση θα ένιωθες πολύ πιο άνετα με αυτή τη συνδρομή.";
+        note =
+          "Για υπηρεσίες χωρίς pay-per-use (π.χ. Netflix, Spotify) η σύγκριση γίνεται κυρίως σε χρόνο χρήσης και ποσοστό εισοδήματος.";
+        change =
+          "Λίγη παραπάνω χρήση ή ένα ελαφρώς φθηνότερο πακέτο θα έκαναν αυτή τη συνδρομή πολύ πιο ξεκάθαρα «λογική».";
+      } else {
+        summary =
+          "Καλά που το έλεγξες. Με τη χρήση που δήλωσες, η συνδρομή αυτή μάλλον δεν σου επιστρέφει αντίστοιχη αξία.";
+        note =
+          "Ίσως να σε συμφέρει περισσότερο να πληρώνεις ανά χρήση (εκεί που υπάρχει επιλογή) ή να κόψεις τελείως αυτή τη συνδρομή και να επανεξετάσεις αργότερα.";
+        change =
+          "Μια σημαντική αύξηση στη χρήση ή μια αισθητή μείωση του κόστους θα μπορούσαν να αλλάξουν την εικόνα. Όπως είναι τώρα, μάλλον σε «τρώει» περισσότερο απ’ όσο προσφέρει.";
+      }
+    } else {
+      // EN
+      if (s >= 80) {
+        summary =
+          "Given what you entered, this subscription looks quite reasonable for your usage and income level.";
+        note =
+          "Without a clear pay-per-use alternative (like Netflix or Spotify), small changes in usage or price usually won’t change the conclusion dramatically.";
+        change =
+          "If the price climbs or your usage drops, it’s worth revisiting. For now, though, it seems to stand on solid ground.";
+      } else if (s >= 55) {
+        summary =
+          "You’re somewhere in the middle. It’s not a bad choice, but slightly lower cost or a bit more usage would make it feel much more comfortable.";
+        note =
+          "For services without a true pay-per-use option (like Netflix, Spotify), the comparison is mainly between time spent and share of your income.";
+        change =
+          "A modest bump in usage or a slightly cheaper plan would make this subscription clearly more “reasonable”.";
+      } else {
+        summary =
+          "Good thing you checked this. With the usage you entered, this subscription probably doesn’t return enough value.";
+        note =
+          "You might be better off paying per use (where possible) or cancelling and revisiting later if your habits change.";
+        change =
+          "A big increase in usage or a noticeable price drop could change the picture. As it stands now, it’s probably eating more than it gives back.";
+      }
+    }
+
+    return { title, summary, note, change };
+  }, [
+    result,
+    monthlyCost,
+    usesPerMonth,
+    lang,
+    t.scoreNone,
+    t.scoreTitleGreen,
+    t.scoreTitleYellow,
+    t.scoreTitleRed,
+  ]);
+
+  const canCalculate =
+    parseNumber(monthlyCost) > 0 &&
+    parseNumber(usesPerMonth) > 0 &&
+    incomeIndex >= 0 &&
+    incomeIndex < incomeMidpoints.length;
+
+  const handleCalculate = () => {
+    if (!canCalculate) return;
+    setHasCalculated(true);
+    setShareStatus("");
+  };
+
+  const handleShare = async () => {
+    if (!hasCalculated || !result.valid) return;
+
+    const { costPerUse, incomePercent } = result;
+
+    const title =
+      lang === "gr"
+        ? "SubSense – Έλεγχος συνδρομής"
+        : "SubSense – Subscription check";
+
+    const text =
+      lang === "gr"
+        ? `Βαθμός λογικότητας: ${score}/100\nΚόστος: ${parseNumber(
+            monthlyCost
+          ).toFixed(2)} €/μήνα\nΧρήση: ${parseNumber(
+            usesPerMonth
+          )} φορές/ώρες τον μήνα\nΚόστος ανά χρήση: ${costPerUse.toFixed(
+            2
+          )} €\nΠοσοστό εισοδήματος: ${incomePercent.toFixed(
+            1
+          )}%\n\nΔοκίμασε κι εσύ το SubSense:`
+        : `Reasonableness score: ${score}/100\nCost: ${parseNumber(
+            monthlyCost
+          ).toFixed(2)} €/month\nUsage: ${parseNumber(
+            usesPerMonth
+          )} times/hours per month\nCost per use: ${costPerUse.toFixed(
+            2
+          )} €\nShare of income: ${incomePercent.toFixed(
+            1
+          )}%\n\nTry SubSense yourself:`;
+
+    try {
+      if (navigator.share) {
+        await navigator.share({ title, text });
+      } else if (navigator.clipboard) {
+        await navigator.clipboard.writeText(`${title}\n\n${text}`);
+        setShareStatus(t.shareCopied);
+        setTimeout(() => setShareStatus(""), 2500);
+      } else {
+        setShareStatus(t.shareError);
+        setTimeout(() => setShareStatus(""), 2500);
+      }
+    } catch (err) {
+      setShareStatus(t.shareError);
+      setTimeout(() => setShareStatus(""), 2500);
+    }
+  };
 
   return (
-    <div className={styles.page}>
-      <div className={styles.backgroundGlowLeft} />
-      <div className={styles.backgroundGlowRight} />
-
-      <main className={styles.main}>
-        {/* Brand / Header */}
-        <header className={styles.headerBar}>
-          <div className={styles.brandBadge}>
-            <div className={styles.brandDot} />
-            <span className={styles.brandName}>SubSense</span>
+    <main
+      className={`${styles.page} ${
+        theme === "light" ? styles.light : styles.dark
+      }`}
+    >
+      <div className={styles.appContainer}>
+        {/* Top bar */}
+        <header className={styles.topBar}>
+          <div className={styles.brandGroup}>
+            <div className={styles.logoDot} />
+            <span className={styles.brandName}>{t.brand}</span>
+            <span className={styles.tagline}>{t.tagline}</span>
           </div>
-          <p className={styles.brandSubtitle}>
-            Έξυπνες αποφάσεις για τις συνδρομές σου.
-          </p>
+
+          <div className={styles.controlsGroup}>
+            {/* Language toggle */}
+            <div className={styles.toggleGroup}>
+              <span className={styles.toggleLabel}>{t.languageLabel}</span>
+              <div className={styles.segmentedControl}>
+                <button
+                  type="button"
+                  className={`${styles.segmentButton} ${
+                    lang === "gr" ? styles.segmentActive : ""
+                  }`}
+                  onClick={() => setLang("gr")}
+                >
+                  🇬🇷 GR
+                </button>
+                <button
+                  type="button"
+                  className={`${styles.segmentButton} ${
+                    lang === "en" ? styles.segmentActive : ""
+                  }`}
+                  onClick={() => setLang("en")}
+                >
+                  🇬🇧 EN
+                </button>
+              </div>
+            </div>
+
+            {/* Theme toggle */}
+            <div className={styles.toggleGroup}>
+              <span className={styles.toggleLabel}>{t.themeLabel}</span>
+              <div className={styles.segmentedControl}>
+                <button
+                  type="button"
+                  className={`${styles.segmentButton} ${
+                    theme === "dark" ? styles.segmentActive : ""
+                  }`}
+                  onClick={() => setTheme("dark")}
+                >
+                  {t.dark}
+                </button>
+                <button
+                  type="button"
+                  className={`${styles.segmentButton} ${
+                    theme === "light" ? styles.segmentActive : ""
+                  }`}
+                  onClick={() => setTheme("light")}
+                >
+                  {t.light}
+                </button>
+              </div>
+            </div>
+          </div>
         </header>
 
-        <div className={styles.layout}>
-          {/* Κάρτα φόρμας */}
-          <section className={styles.card}>
-            <div className={styles.cardHeader}>
-              <h1 className={styles.cardTitle}>Αξίζει αυτή η συνδρομή;</h1>
-              <p className={styles.cardSubtitle}>
-                Μικρός οδηγός για να δεις αν μια μηνιαία συνδρομή βγάζει νόημα
-                για σένα, με βάση το κόστος, τη χρήση και το εισόδημά σου.
-                Όλα γίνονται τοπικά στον browser σου — δεν αποθηκεύονται πουθενά
-                τα στοιχεία σου.
+        <div className={styles.columns}>
+          {/* Left column – form */}
+          <section className={styles.formCard}>
+            <h1 className={styles.formTitle}>{t.formTitle}</h1>
+            <p className={styles.formIntro}>{t.introText}</p>
+
+            <div className={styles.formField}>
+              <label className={styles.label}>{t.subTypeLabel}</label>
+              <select
+                className={styles.select}
+                value={subscriptionType}
+                onChange={(e) => setSubscriptionType(e.target.value)}
+              >
+                {t.subTypes.map((type) => (
+                  <option key={type} value={type}>
+                    {type}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className={styles.formField}>
+              <label className={styles.label}>{t.monthlyCostLabel}</label>
+              <input
+                className={styles.input}
+                type="text"
+                inputMode="decimal"
+                value={monthlyCost}
+                onChange={(e) => setMonthlyCost(e.target.value)}
+                placeholder={t.monthlyCostPlaceholder}
+              />
+            </div>
+
+            <div className={styles.formField}>
+              <div className={styles.labelRow}>
+                <label className={styles.label}>{t.usesPerMonthLabel}</label>
+                <span className={styles.badge}>
+                  {lang === "gr" ? "Εκτίμηση" : "Estimate"}
+                </span>
+              </div>
+              <input
+                className={styles.input}
+                type="text"
+                inputMode="decimal"
+                value={usesPerMonth}
+                onChange={(e) => setUsesPerMonth(e.target.value)}
+                placeholder={
+                  lang === "gr" ? "Π.χ. 10, 15, 20…" : "e.g. 10, 15, 20…"
+                }
+              />
+              <p className={styles.helpText}>{t.usesPerMonthHint}</p>
+            </div>
+
+            <div className={styles.formField}>
+              <label className={styles.label}>{t.incomeLabel}</label>
+              <select
+                className={styles.select}
+                value={incomeIndex}
+                onChange={(e) => setIncomeIndex(Number(e.target.value))}
+              >
+                {t.incomeOptions.map((label, idx) => (
+                  <option key={label} value={idx}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              <p className={styles.helpText}>{t.incomeHint}</p>
+            </div>
+
+            <div className={styles.formField}>
+              <label className={styles.checkboxRow}>
+                <input
+                  type="checkbox"
+                  checked={hasAltCost}
+                  onChange={(e) => setHasAltCost(e.target.checked)}
+                />
+                <span>{t.altToggleLabel}</span>
+              </label>
+              <p className={styles.helpText}>{t.altToggleHelp}</p>
+            </div>
+
+            {hasAltCost && (
+              <div className={styles.formField}>
+                <label className={styles.label}>{t.altCostLabel}</label>
+                <input
+                  className={styles.input}
+                  type="text"
+                  inputMode="decimal"
+                  value={altCostPerUse}
+                  onChange={(e) => setAltCostPerUse(e.target.value)}
+                  placeholder={t.altCostPlaceholder}
+                />
+              </div>
+            )}
+
+            <button
+              type="button"
+              className={`${styles.button} ${
+                !canCalculate ? styles.buttonDisabled : ""
+              }`}
+              onClick={handleCalculate}
+              disabled={!canCalculate}
+            >
+              {t.calculateBtn}
+            </button>
+
+            <p className={styles.footerNote}>
+              {canCalculate ? t.decimalsTip : t.calculateDisabled}
+            </p>
+          </section>
+
+          {/* Right column – results */}
+          <section className={styles.resultCard}>
+            <div className={styles.resultHeader}>
+              <div className={styles.scoreHeaderRow}>
+                <div className={styles.scorePill}>
+                  <span
+                    className={`${styles.scoreDot} ${
+                      score >= 80
+                        ? styles.scoreDotGreen
+                        : score >= 55
+                        ? styles.scoreDotYellow
+                        : styles.scoreDotRed
+                    }`}
+                  />
+                  <span className={styles.scoreTitle}>{messages.title}</span>
+                </div>
+                <div className={styles.scoreValue}>
+                  <span className={styles.scoreNumber}>
+                    {hasCalculated ? score : "--"}
+                  </span>
+                  <span className={styles.scoreOutOf}>/100</span>
+                </div>
+              </div>
+
+              <div className={styles.scoreBarTrack}>
+                <div
+                  className={`${styles.scoreBarFill} ${
+                    score >= 80
+                      ? styles.scoreBarGreen
+                      : score >= 55
+                      ? styles.scoreBarYellow
+                      : styles.scoreBarRed
+                  }`}
+                  style={{
+                    width: hasCalculated ? `${score}%` : "0%",
+                  }}
+                />
+              </div>
+
+              <p className={styles.summaryText}>
+                {hasCalculated && result.valid ? messages.summary : t.scoreNone}
               </p>
             </div>
 
-            <form className={styles.form} onSubmit={handleSubmit}>
-              {/* Τύπος συνδρομής */}
-              <div className={styles.fieldGroup}>
-                <label className={styles.fieldLabel} htmlFor="type">
-                  Τύπος συνδρομής
-                </label>
-                <select
-                  id="type"
-                  className={styles.select}
-                  value={subscriptionType}
-                  onChange={(e) => setSubscriptionType(e.target.value)}
-                >
-                  {subscriptionTypes.map((t) => (
-                    <option key={t.value} value={t.value}>
-                      {t.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Μηνιαίο κόστος */}
-              <div className={styles.fieldGroup}>
-                <div className={styles.fieldLabelRow}>
-                  <label className={styles.fieldLabel} htmlFor="cost">
-                    Μηνιαίο κόστος (€)
-                  </label>
-                </div>
-                <input
-                  id="cost"
-                  className={styles.input}
-                  value={monthlyCost}
-                  onChange={(e) => setMonthlyCost(e.target.value)}
-                  inputMode="decimal"
-                />
-                <p className={styles.helperText}>
-                  Βάλε το τελικό ποσό που πληρώνεις κάθε μήνα για τη συνδρομή.
-                </p>
-              </div>
-
-              {/* Χρήσεις / ώρες τον μήνα */}
-              <div className={styles.fieldGroup}>
-                <div className={styles.fieldLabelRow}>
-                  <label className={styles.fieldLabel} htmlFor="uses">
-                    Ώρες / χρήσεις τον μήνα
-                  </label>
-                  <span className={styles.fieldLabelBadge}>Εκτίμηση</span>
-                </div>
-                <input
-                  id="uses"
-                  className={styles.input}
-                  value={usesPerMonth}
-                  onChange={(e) => setUsesPerMonth(e.target.value)}
-                  inputMode="decimal"
-                />
-                <p className={styles.helperText}>
-                  {currentType?.hint ??
-                    "Βάλε μια εκτίμηση για το πόσο συχνά χρησιμοποιείς αυτή τη συνδρομή κάθε μήνα."}
-                </p>
-              </div>
-
-              {/* Εισόδημα */}
-              <div className={styles.fieldGroup}>
-                <label className={styles.fieldLabel} htmlFor="income">
-                  Μηνιαίο καθαρό εισόδημα
-                </label>
-                <select
-                  id="income"
-                  className={styles.select}
-                  value={incomeBracket}
-                  onChange={(e) => setIncomeBracket(e.target.value)}
-                >
-                  {incomeBrackets.map((b) => (
-                    <option key={b.value} value={b.value}>
-                      {b.label}
-                    </option>
-                  ))}
-                </select>
-                <p className={styles.helperText}>
-                  Χρησιμοποιείται μόνο για να δούμε τι ποσοστό του εισοδήματός
-                  σου «τρώνει» η συνδρομή.
-                </p>
-              </div>
-
-              {/* Εναλλακτική πληρωμή ανά χρήση */}
-              <div className={styles.fieldGroup}>
-                <label className={styles.fieldLabel}>
-                  Υπάρχει εναλλακτική πληρωμή ανά χρήση;
-                </label>
-
-                <label className={styles.checkboxRow}>
-                  <input
-                    type="checkbox"
-                    checked={hasAlternative}
-                    onChange={(e) => setHasAlternative(e.target.checked)}
-                  />
-                  <span className={styles.checkboxLabel}>
-                    Π.χ. ενοικίαση ταινίας, μεμονωμένα courses κ.λπ.
+            <div className={styles.metricsGrid}>
+              <div className={styles.metricCard}>
+                <span className={styles.metricLabel}>
+                  {t.costPerUseLabel}
+                </span>
+                <span className={styles.metricValue}>
+                  {hasCalculated && result.valid
+                    ? `${result.costPerUse.toFixed(2)} €`
+                    : "--"}
+                </span>
+                {hasCalculated && result.valid && (
+                  <span className={styles.metricCaption}>
+                    {lang === "gr"
+                      ? "Με βάση τις χρήσεις που δήλωσες τον μήνα."
+                      : "Based on the monthly usage you entered."}
                   </span>
-                </label>
-
-                {hasAlternative && (
-                  <div className={styles.altInputRow}>
-                    <input
-                      className={styles.input}
-                      placeholder="Κόστος ανά χρήση (€)"
-                      value={alternativeCostPerUse}
-                      onChange={(e) =>
-                        setAlternativeCostPerUse(e.target.value)
-                      }
-                      inputMode="decimal"
-                    />
-                    <span className={styles.altInputHint}>
-                      Τι θα πλήρωνες περίπου κάθε φορά αν δεν είχες συνδρομή.
-                    </span>
-                  </div>
-                )}
-
-                {!hasAlternative && (
-                  <p className={styles.helperText}>
-                    Για Netflix / Spotify συνήθως δεν υπάρχει πληρωμή ανά χρήση.
-                    Για ενοικίαση ταινίας, μεμονωμένα courses κ.λπ. μπορείς να
-                    βάλεις μια εκτίμηση ανά χρήση.
-                  </p>
                 )}
               </div>
 
-              {/* Κουμπί */}
-              <button type="submit" className={styles.buttonPrimary}>
-                Υπολογισμός
-              </button>
-
-              <p className={styles.tipText}>
-                Tip: μπορείς να γράψεις και «,» ή «.» στα δεκαδικά.
-              </p>
-            </form>
-          </section>
-
-          {/* Κάρτα αποτελέσματος */}
-          <section className={styles.resultCard}>
-            {!result ? (
-              <div className={styles.resultEmpty}>
-                <h2 className={styles.resultEmptyTitle}>
-                  Ξεκίνα με έναν γρήγορο έλεγχο
-                </h2>
-                <p className={styles.resultEmptyText}>
-                  Συμπλήρωσε τα στοιχεία της συνδρομής σου και πάτα
-                  «Υπολογισμός» για να δεις έναν βαθμό «λογικότητας» και μερικά
-                  απλά σχόλια με βάση:
-                </p>
-                <ul className={styles.resultEmptyList}>
-                  <li>πόσο κοστίζει ανά χρήση,</li>
-                  <li>τι ποσοστό του εισοδήματός σου πιάνει,</li>
-                  <li>
-                    και αν μια εναλλακτική πληρωμή ανά χρήση θα ήταν πιο
-                    οικονομική.
-                  </li>
-                </ul>
-                <p className={styles.resultEmptyFootnote}>
-                  Όλα γίνονται τοπικά στη συσκευή σου. Δεν υπάρχει είσοδος /
-                  login, δεν στέλνεται τίποτα κάπου.
-                </p>
-              </div>
-            ) : (
-              <div className={styles.resultContent}>
-                <div className={styles.resultHeaderRow}>
-                  <span
-                    className={`${styles.verdictPill} ${
-                      styles[`verdictPill_${result.severity}`]
-                    }`}
-                  >
-                    {result.verdictLabel}
+              <div className={styles.metricCard}>
+                <span className={styles.metricLabel}>
+                  {t.incomePercentLabel}
+                </span>
+                <span className={styles.metricValue}>
+                  {hasCalculated && result.valid
+                    ? `${result.incomePercent.toFixed(1)}%`
+                    : "--"}
+                </span>
+                {hasCalculated && result.valid && (
+                  <span className={styles.metricCaption}>
+                    {lang === "gr"
+                      ? "Πόσο περίπου «πέφτει» από το μέσο μηνιαίο καθαρό σου εισόδημα."
+                      : "Approximate share of your average net monthly income."}
                   </span>
-                  <span className={styles.scoreLabel}>Βαθμός “λογικότητας”</span>
-                </div>
-
-                <div className={styles.scoreRow}>
-                  <div className={styles.scoreNumber}>
-                    <span className={styles.scoreMain}>{result.score}</span>
-                    <span className={styles.scoreOutOf}>/100</span>
-                  </div>
-                  <div className={styles.scoreBarWrapper}>
-                    <div className={styles.scoreBarTrack}>
-                      <div
-                        className={styles.scoreBarFill}
-                        style={{
-                          width: `${result.score}%`,
-                          backgroundColor: result.barColor,
-                        }}
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <p className={styles.verdictTone}>{result.verdictTone}</p>
-
-                <div className={styles.metricsGrid}>
-                  <div className={styles.metricBox}>
-                    <div className={styles.metricLabel}>Κόστος ανά χρήση</div>
-                    <div className={styles.metricValue}>
-                      {formatEuro(result.costPerUse)}
-                    </div>
-                    <div className={styles.metricSub}>
-                      Με βάση τις χρήσεις που δήλωσες τον μήνα.
-                    </div>
-                  </div>
-
-                  <div className={styles.metricBox}>
-                    <div className={styles.metricLabel}>
-                      Κόστος ως % εισοδήματος
-                    </div>
-                    <div className={styles.metricValue}>
-                      {formatPercent(result.incomePercent)}
-                    </div>
-                    <div className={styles.metricSub}>
-                      Πόσο περίπου πιάνει από το μέσο μηνιαίο καθαρό σου
-                      εισόδημα.
-                    </div>
-                  </div>
-                </div>
-
-                <div className={styles.noteBox}>
-                  <div className={styles.noteLabel}>Σημείωση</div>
-                  <p className={styles.noteText}>{result.altNote}</p>
-                </div>
-
-                <div className={styles.changeBox}>
-                  <div className={styles.changeLabel}>Τι θα άλλαζε αυτό;</div>
-                  <p className={styles.changeText}>{result.changeText}</p>
-                </div>
-
-                <p className={styles.footerNote}>
-                  v1.7 · Χωρίς λογαριασμό · Χωρίς καταγραφή · Μόνο μια
-                  διαφορετική ματιά στις συνδρομές.
-                </p>
+                )}
               </div>
+            </div>
+
+            {hasCalculated && result.valid && (
+              <>
+                <div className={styles.noteBlock}>
+                  <h3 className={styles.noteTitle}>{t.noteLabel}</h3>
+                  <p className={styles.noteText}>{messages.note}</p>
+                </div>
+
+                <div className={styles.noteBlock}>
+                  <h3 className={styles.noteTitle}>{t.changeLabel}</h3>
+                  <p className={styles.noteText}>{messages.change}</p>
+                </div>
+              </>
             )}
+
+            <div className={styles.resultFooterRow}>
+              <button
+                type="button"
+                className={styles.shareButton}
+                onClick={handleShare}
+                disabled={!hasCalculated || !result.valid}
+              >
+                <span className={styles.shareIcon}>🔗</span>
+                <span>{t.shareButton}</span>
+              </button>
+              {shareStatus && (
+                <span className={styles.shareStatus}>{shareStatus}</span>
+              )}
+            </div>
+
+            <p className={styles.versionNote}>
+              v1.7 ·{" "}
+              {lang === "gr"
+                ? "Χωρίς λογαριασμό · Χωρίς καταγραφή · Μόνο μια διαφορετική ματιά στις συνδρομές σου."
+                : "No account · No tracking · Just a different way to look at your subscriptions."}
+            </p>
           </section>
         </div>
-      </main>
-    </div>
+      </div>
+    </main>
   );
 }
